@@ -1,22 +1,24 @@
-# Adjust DOTNET_OS_VERSION as desired
-ARG DOTNET_OS_VERSION=""
-ARG DOTNET_SDK_VERSION=8.0
-
-FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION}${DOTNET_OS_VERSION} AS build
-WORKDIR /src
-
-# copy everything
-COPY . ./
-# restore as distinct layers
-RUN dotnet restore
-# build and publish a release
-RUN dotnet publish -c Release -o /app
-
-# final stage/image
-FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_SDK_VERSION}
-ENV ASPNETCORE_URLS http://+:8080
-ENV ASPNETCORE_ENVIRONMENT Production
-EXPOSE 8080
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
-COPY --from=build /app .
-ENTRYPOINT [ "dotnet", "AppB.dll" ]
+EXPOSE 5006
+
+ENV ASPNETCORE_URLS=http://+:5006
+
+USER app
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+ARG configuration=Release
+WORKDIR /src
+COPY ["AppB/AppB.csproj", "AppB/"]
+RUN dotnet restore "AppB/AppB.csproj"
+COPY . .
+WORKDIR "/src/AppB"
+RUN dotnet build "AppB.csproj" -c $configuration -o /app/build
+
+FROM build AS publish
+ARG configuration=Release
+RUN dotnet publish "AppB.csproj" -c $configuration -o /app/publish /p:UseAppHost=false
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet", "AppB.dll"]

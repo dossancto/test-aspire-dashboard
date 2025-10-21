@@ -22,13 +22,12 @@ builder.Services.AddOpenTelemetry()
         ;
     });
 
-var exporterUri = new Uri("http://localhost:18889");
 builder.Services.AddLogging(options =>
-    options.AddOpenTelemetry(openTelemetry => openTelemetry.AddOtlpExporter(o => o.Endpoint = exporterUri)));
+    options.AddOpenTelemetry(openTelemetry => openTelemetry.AddOtlpExporter()));
 
 builder.Services.AddOpenTelemetry()
-    .WithTracing(tracerProviderBuilder => tracerProviderBuilder.AddOtlpExporter(o => o.Endpoint = exporterUri))
-    .WithMetrics(metricProviderBuilder => metricProviderBuilder.AddOtlpExporter(o => o.Endpoint = exporterUri));
+    .WithTracing(tracerProviderBuilder => tracerProviderBuilder.AddOtlpExporter())
+    .WithMetrics(metricProviderBuilder => metricProviderBuilder.AddOtlpExporter());
 
 // builder.Services.AddHostedService<TimerJob>();
 
@@ -39,12 +38,8 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.MapGet("hello", () =>
 {
@@ -56,6 +51,6 @@ app.MapGet("hello", () =>
     };
 });
 
-app.UseHttpsRedirection();
+// app.UseHttpsRedirection();
 
 app.Run();
