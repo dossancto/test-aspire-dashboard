@@ -27,22 +27,17 @@ builder.Services.AddOpenTelemetry()
         ;
     });
 
-var exporterUri = new Uri("http://localhost:18889");
 builder.Services.AddLogging(options =>
-    options.AddOpenTelemetry(openTelemetry => openTelemetry.AddOtlpExporter(o => o.Endpoint = exporterUri)));
+    options.AddOpenTelemetry(openTelemetry => openTelemetry.AddOtlpExporter()));
 
 builder.Services.AddOpenTelemetry()
-    .WithTracing(tracerProviderBuilder => tracerProviderBuilder.AddOtlpExporter(o => o.Endpoint = exporterUri))
-    .WithMetrics(metricProviderBuilder => metricProviderBuilder.AddOtlpExporter(o => o.Endpoint = exporterUri));
+    .WithTracing(tracerProviderBuilder => tracerProviderBuilder.AddOtlpExporter())
+    .WithMetrics(metricProviderBuilder => metricProviderBuilder.AddOtlpExporter());
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.MapGet("world", async () =>
 {
@@ -50,7 +45,7 @@ app.MapGet("world", async () =>
 
     using var client = new HttpClient()
     {
-        BaseAddress = new("http://localhost:5005")
+        BaseAddress = new(Environment.GetEnvironmentVariable("APPB_URL") ?? "http://localhost:5006")
     };
 
     var res = await client.GetFromJsonAsync<HelloResponse>("hello");
@@ -58,7 +53,7 @@ app.MapGet("world", async () =>
     return res;
 });
 
-app.UseHttpsRedirection();
+// app.UseHttpsRedirection();
 
 app.Run();
 
